@@ -39,7 +39,7 @@
 | Two Sum | Easy | Hashing | 1 |
 | Best Time to Buy & Sell Stock | Easy | Kadane / greedy | 121 |
 | Contains Duplicate | Easy | HashSet | 217 |
-| Maximum Subarray | Easy | Kadane | 53 |
+| Maximum Subarray | Medium | Kadane | 53 |
 | Longest Substring Without Repeating Characters | Medium | Sliding Window | 3 |
 | Minimum Window Substring | Hard | Sliding Window | 76 |
 | Product of Array Except Self | Medium | Prefix/Suffix | 238 |
