@@ -10,6 +10,7 @@
 4. [DSA Resources](#4-dsa-resources)
 5. [Complexity Cheat Sheet](#5-complexity-cheat-sheet)
 6. [DSA Revision Checklist](#6-dsa-revision-checklist)
+7. [2026 Additions (High-Impact)](#7-2026-additions-high-impact)
 
 ---
 
@@ -584,6 +585,85 @@
 
 ---
 
+#### 3.6 String Algorithms (Interview-Frequent in 2026)
+
+**Key Concepts**
+- Prefix function (KMP), Z-function, rolling hash
+- Palindrome-centric techniques: center expansion, Manacher awareness
+- String preprocessing for repeated query speedups
+
+**Patterns**
+- Pattern matching in linear time (KMP/Z)
+- Substring equality checks with rolling hash
+- Prefix/suffix overlap and border logic
+
+**Must-Do Problems**
+
+| Problem | Difficulty | Pattern | LC # |
+|---|---|---|---|
+| Implement strStr() | Easy | KMP / Two pointers | 28 |
+| Repeated Substring Pattern | Easy | KMP idea | 459 |
+| Longest Happy Prefix | Hard | Prefix function (KMP) | 1392 |
+| Longest Duplicate Substring | Hard | Rolling hash + BS | 1044 |
+
+**Interview Insights**
+- If naive substring checks are repeated many times, preprocess (KMP/Z/hash).
+- For "longest repeated/duplicate substring", binary search + rolling hash is a common pattern.
+
+---
+
+#### 3.7 Advanced Graph Patterns
+
+**Key Concepts**
+- 0-1 BFS for graphs with edge weights in {0, 1}
+- Strongly connected components (Kosaraju/Tarjan awareness)
+- Bridges and articulation points (Tarjan low-link idea)
+
+**Patterns**
+- Deque-based shortest path (0-1 BFS)
+- Condensation graph after SCC
+- Critical connection detection with discovery/low arrays
+
+**Must-Do Problems**
+
+| Problem | Difficulty | Pattern | LC # |
+|---|---|---|---|
+| Minimum Cost to Make at Least One Valid Path in a Grid | Hard | 0-1 BFS | 1368 |
+| Critical Connections in a Network | Hard | Tarjan bridges | 1192 |
+| Reconstruct Itinerary | Hard | Hierholzer / graph traversal | 332 |
+
+**Interview Insights**
+- If weights are only 0 and 1, 0-1 BFS beats Dijkstra in constant factors.
+- For "critical edges" wording, think bridges/articulation points.
+
+---
+
+#### 3.8 Advanced DP + Search Patterns
+
+**Key Concepts**
+- Bitmask DP for subset-state transitions
+- Digit DP for counting numbers under constraints
+- Meet-in-the-middle for subset sum style explosion
+
+**Patterns**
+- State compression with masks
+- DP over digits (tight/started/leading-zero states)
+- Split array into two halves and combine smartly
+
+**Must-Do Problems**
+
+| Problem | Difficulty | Pattern | LC # |
+|---|---|---|---|
+| Partition to K Equal Sum Subsets | Medium | Bitmask DP + backtrack | 698 |
+| Number of Digit One | Hard | Digit DP idea | 233 |
+| Closest Subsequence Sum | Hard | Meet-in-the-middle | 1755 |
+
+**Interview Insights**
+- If n is around 40, meet-in-the-middle is often the intended optimization.
+- If constraints mention digits/ranges/counting in [0, N], think digit DP.
+
+---
+
 ## 2. Pattern Recognition Quick Reference
 
 > Read this before every practice session. Recognizing the pattern = solving the problem.
@@ -610,6 +690,9 @@
 | Unique element in pairs | XOR |
 | Next greater element / histogram area | Monotonic Stack |
 | Sliding window max/min | Monotonic Deque |
+| Pattern matching / prefix overlap in strings | KMP / Z-function |
+| Shortest path with 0/1 edge weights | 0-1 BFS (deque) |
+| Find critical edges in network | Tarjan bridges |
 | Find element in sorted/rotated array | Binary Search |
 | "Is there a feasible X?" with monotonic feasibility | Binary Search on Answer |
 | LCA in a tree | DFS post-order |
@@ -728,4 +811,22 @@
 - [ ] Dynamic Programming: identify state, recurrence, base case, build table
 - [ ] Greedy: prove by exchange argument, verify sorting key
 - [ ] Bit Manipulation: XOR patterns, bit masking, Brian Kernighan
+
+**Phase 4 — High-Impact Additions (2026)**
+- [ ] String algorithms: KMP, Z-function, rolling hash basics
+- [ ] Graph advanced: 0-1 BFS, SCC awareness, bridges/articulation points
+- [ ] Advanced DP/search: bitmask DP, digit DP awareness, meet-in-the-middle
+
+---
+
+## 7. 2026 Additions (High-Impact)
+
+If you are already comfortable with the original roadmap, prioritize these additions in this exact order:
+
+1. 0-1 BFS + Tarjan bridges (high interview hit rate)
+2. KMP/Z + rolling hash (string-heavy rounds)
+3. Bitmask DP + meet-in-the-middle (hard optimization rounds)
+4. Digit DP awareness (select advanced interviews)
+
+These topics are often the differentiator between solving medium-level rounds and clearing hard follow-ups confidently.
 
