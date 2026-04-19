@@ -1,853 +1,473 @@
 # System Design Roadmap
-**Focused Track: Low-Level + High-Level Design**
+**Focused Track: End-to-End System Design (LLD + HLD + Reliability + Security + Data)**
 
 ---
 
 ## Table of Contents
-1. [System Design Core Roadmap](#1-system-design-core-roadmap)
-2. [SD-Only 12-Week Plan](#2-sd-only-12-week-plan)
-3. [Hands-on System Projects](#3-hands-on-system-projects)
-4. [System Design Resources](#4-system-design-resources)
-5. [System Design Revision Checklist](#5-system-design-revision-checklist)
+1. [How To Use This Roadmap](#1-how-to-use-this-roadmap)
+2. [Interview Framework](#2-interview-framework)
+3. [Foundations of Distributed Systems](#3-foundations-of-distributed-systems)
+4. [Core Building Blocks](#4-core-building-blocks)
+5. [Data and Storage Design](#5-data-and-storage-design)
+6. [Messaging, Streaming, and Async Systems](#6-messaging-streaming-and-async-systems)
+7. [Reliability, Resilience, and Operations](#7-reliability-resilience-and-operations)
+8. [Security and Compliance](#8-security-and-compliance)
+9. [Architecture Patterns](#9-architecture-patterns)
+10. [Domain-Wise System Design Topics](#10-domain-wise-system-design-topics)
+11. [Low-Level Design (LLD) and Design Patterns](#11-low-level-design-lld-and-design-patterns)
+12. [System Design Case Study Set](#12-system-design-case-study-set)
+13. [16-Week System Design Plan](#13-16-week-system-design-plan)
+14. [Revision Checklist](#14-revision-checklist)
 
 ---
 
-## 1. System Design Core Roadmap
+## 1. How To Use This Roadmap
 
-### A. Low-Level Design (LLD)
-
----
-
-#### Core Principles
-
-**SOLID**
-
-| Principle | Meaning | Violation | Fix |
-|---|---|---|---|
-| **Single Responsibility** | One class = one reason to change | `UserService` does auth + email + DB write | Split into `AuthService`, `NotificationService`, `UserRepository` |
-| **Open/Closed** | Open for extension, closed for modification | `if type == "visa": ... elif type == "paypal":` chains | Define `PaymentStrategy` interface; add new class per method |
-| **Liskov Substitution** | Subtypes must be substitutable for base type | `Square.set_width()` also sets height — breaks `Rectangle` callers | Don't extend `Rectangle`; use separate `Shape` interface |
-| **Interface Segregation** | Don't force classes to implement unused methods | `IWorker` has `eat()` + `work()` — robots must implement `eat()` | Split into `IWorkable` and `IFeedable` |
-| **Dependency Inversion** | Depend on abstractions, not concretions | `OrderService` creates `MySQLDB()` internally | Inject `Database` interface; `OrderService` depends on abstraction |
-
-**Key Design Patterns**
-
-| Category | Pattern | Use Case |
-|---|---|---|
-| Creational | Singleton | DB connection pool, config |
-| Creational | Factory | Create objects without specifying class |
-| Creational | Builder | Complex object construction (Query builder) |
-| Structural | Adapter | Wrap incompatible interface |
-| Structural | Decorator | Add behavior without subclassing |
-| Structural | Facade | Simplify complex subsystem |
-| Behavioral | Strategy | Swap algorithms at runtime |
-| Behavioral | Observer | Event-driven systems, pub/sub |
-| Behavioral | Command | Undo/redo, task queues |
-| Behavioral | State | State machines (order lifecycle) |
+- Target: backend/system design interview loops (SDE-1, SDE-2, senior).
+- Daily effort: 1.5 to 3 hours.
+- Learning cycle:
+  - Learn one concept deeply.
+  - Draw one architecture from memory.
+  - Defend tradeoffs in writing.
+  - Revisit with scale and failure scenarios.
 
 ---
 
-#### LLD Case Studies
+## 2. Interview Framework
 
-**Parking Lot System**
+### 2.1 Requirement Gathering
 
----
+- Functional requirements.
+- Non-functional requirements:
+  - Latency.
+  - Availability.
+  - Durability.
+  - Throughput.
+  - Consistency.
+  - Cost.
+- Scope boundaries and assumptions.
 
-**Parking Lot System**
+### 2.2 Capacity Estimation
 
-*Requirements:* Multiple floors, multiple slot types (motorcycle/car/truck), issue/release tickets, calculate fee based on duration.
+- DAU/MAU estimation.
+- Read/write ratio.
+- QPS and peak traffic multipliers.
+- Storage growth per day and per year.
+- Bandwidth and egress estimates.
 
-```
-Class Diagram:
-  ParkingLot
-    ├── floors: List[Floor]
-    └── find_slot(vehicle) → Slot
+### 2.3 Architecture and Deep Dives
 
-  Floor
-    ├── slots: List[Slot]
-    └── get_available_slot(slot_type) → Slot
-
-  Slot
-    ├── slot_type: SlotType (SMALL | MEDIUM | LARGE)
-    ├── is_occupied: bool
-    └── vehicle: Vehicle
-
-  Vehicle (abstract)
-    ├── Motorcycle → SMALL slot
-    ├── Car        → MEDIUM slot
-    └── Truck      → LARGE slot
-
-  Ticket
-    ├── slot, vehicle, entry_time, exit_time
-    └── calculate_fee() → uses PricingStrategy
-
-  PricingStrategy (interface)
-    ├── HourlyPricing
-    └── FlatRatePricing
-```
-
-*Key Decisions:*
-- Strategy pattern for pricing (swap without touching `Ticket` class)
-- Observer pattern: `SpotAvailabilityNotifier` notifies dashboard on slot change
-- Thread-safety: lock per slot for concurrent check-in (use `threading.Lock`)
+- Start with simple baseline.
+- Identify bottlenecks.
+- Add scaling components incrementally.
+- Discuss failure handling explicitly.
+- Close with tradeoffs and alternatives.
 
 ---
 
-**Elevator System**
+## 3. Foundations of Distributed Systems
 
-*Requirements:* N elevators, M floors, handle external (up/down button) and internal (floor button) requests, optimize travel time.
+### 3.1 Core Principles
 
-```
-Class Diagram:
-  ElevatorSystem
-    ├── elevators: List[Elevator]
-    └── assign_request(request) → Elevator  # uses Scheduler
+- Latency vs throughput.
+- Vertical vs horizontal scaling.
+- Shared-nothing architecture.
+- State management in distributed services.
 
-  Elevator
-    ├── state: ElevatorState (IDLE | MOVING_UP | MOVING_DOWN | DOOR_OPEN)
-    ├── current_floor: int
-    ├── direction: Direction
-    ├── pending_floors: SortedSet
-    └── step() → moves one floor, opens door if needed
+### 3.2 Consistency and Availability
 
-  Request
-    ├── ExternalRequest(floor, direction)
-    └── InternalRequest(floor)
+- CAP theorem.
+- PACELC tradeoff model.
+- Strong consistency, eventual consistency, causal consistency.
+- Read-after-write consistency.
+- Quorum reads and writes.
 
-  Scheduler (interface)
-    ├── FCFSScheduler
-    ├── SSTFScheduler (nearest elevator)
-    └── SCANScheduler (elevator SCAN/LOOK algorithm)
-```
+### 3.3 Time and Ordering
 
-*Key Decisions:*
-- SCAN algorithm: elevator sweeps in one direction, picks up everyone going that way, then reverses
-- State machine handles door logic and safety (no movement with open door)
-- Multiple elevators: dispatch to nearest idle or same-direction elevator
+- Clock skew and distributed time issues.
+- Logical clocks (Lamport, vector clock awareness).
+- Event ordering and idempotency keys.
 
----
+### 3.4 Replication and Partitioning
 
-**Library Management System**
+- Leader-follower replication.
+- Multi-leader and leaderless replication.
+- Sharding strategies:
+  - Hash-based.
+  - Range-based.
+  - Directory-based.
+- Rebalancing and hotspot mitigation.
 
-*Requirements:* Search books, checkout/return, manage members, calculate fines for late returns.
+### 3.5 Consensus and Coordination
 
-```
-Class Diagram:
-  Library
-    ├── catalog: BookCatalog
-    ├── members: Dict[id, Member]
-    └── loan_service: LoanService
+- Consensus purpose and failure model.
+- Raft and Paxos awareness.
+- Zookeeper/etcd use cases.
+- Distributed locks and lease semantics.
 
-  Book                        BookItem (physical copy)
-    ├── isbn                    ├── book: Book
-    ├── title                   ├── copy_id
-    └── author                  ├── is_available: bool
-                                └── location: str
+### 3.6 Transactions in Distributed Systems
 
-  Member
-    ├── active_loans: List[Loan]
-    └── can_checkout() → bool  # max 5 books
-
-  Loan
-    ├── member, book_item, due_date
-    └── calculate_fine() → uses FineStrategy
-
-  SearchService (Strategy)
-    ├── search_by_title(query)
-    ├── search_by_author(query)
-    └── search_by_isbn(isbn)
-```
-
-*Key Decisions:*
-- `Book` vs `BookItem`: Book = metadata, BookItem = physical copy (multiple copies per book)
-- Fine strategy: daily rate, configurable per membership tier
-- Search: build inverted index on title/author for fast lookup in production
+- ACID vs BASE.
+- Sagas (orchestration vs choreography).
+- Two-phase commit awareness.
+- Outbox pattern for consistency across DB and queue.
 
 ---
 
-**Food Delivery System (Swiggy/DoorDash)**
+## 4. Core Building Blocks
 
-*Requirements:* Browse restaurants, place orders, track delivery, process payment.
+### 4.1 Networking and Edge
 
-```
-Class Diagram:
-  Customer
-    └── place_order(cart, address, payment) → Order
+- DNS resolution path.
+- Anycast and geo-routing.
+- TLS termination.
+- L4 vs L7 load balancer.
+- Reverse proxy and API gateway.
+- HTTP/1.1 vs HTTP/2 vs HTTP/3 basics.
+- gRPC vs REST tradeoffs.
 
-  Restaurant
-    ├── menu: List[MenuItem]
-    └── confirm_order(order)
+### 4.2 Service Communication
 
-  Order
-    ├── state: OrderState
-    │   PLACED → CONFIRMED → PREPARING → PICKED_UP → DELIVERED
-    ├── items: List[OrderItem]
-    ├── delivery_agent: DeliveryAgent
-    └── payment: Payment
+- Sync request/response.
+- Async event-driven workflows.
+- Retries, backoff, timeout budgets.
+- Circuit breakers and bulkheads.
+- Service discovery and health checks.
 
-  DeliveryAgent
-    ├── location: GeoPoint
-    └── status: AgentStatus (AVAILABLE | ON_DELIVERY)
+### 4.3 Caching Layer
 
-  PaymentStrategy (interface)
-    ├── CreditCardPayment
-    ├── WalletPayment
-    └── CashOnDelivery
-```
+- Cache-aside, read-through, write-through, write-behind.
+- TTL and invalidation strategies.
+- Cache stampede protection.
+- Hot key mitigation.
+- Local cache + distributed cache hierarchy.
 
-*Key Decisions:*
-- State machine for Order with valid transitions enforced (no DELIVERED → PREPARING)
-- Observer pattern: on each state change, notify customer via `NotificationService`
-- Strategy for payment and for agent routing (nearest agent, rating-based)
+### 4.4 API Design
 
-### B. High-Level Design (HLD)
+- REST, GraphQL, gRPC APIs.
+- Versioning and backward compatibility.
+- Idempotency and safe retries.
+- Pagination, filtering, sorting.
+- Rate limiting and abuse prevention.
 
-#### Core Building Blocks
+### 4.5 Search and Retrieval
 
-**Load Balancing**
-- Round Robin: equal distribution, no server state awareness
-- Least Connections: route to least busy server
-- IP Hash: consistent routing for same client (session affinity)
-- Layer 4 (TCP) vs Layer 7 (HTTP) load balancing
-- Health checks: active (ping) vs passive (circuit breaker)
+- Full-text search basics.
+- Inverted index concepts.
+- Relevance scoring awareness.
+- Query autocomplete and typo tolerance.
 
-**Caching**
-- Where to cache: CDN → Reverse Proxy → App → DB
-- Patterns:
-  - Cache-aside (lazy loading): app checks cache first, loads from DB on miss
-  - Write-through: write to cache + DB simultaneously
-  - Write-behind: write to cache, async flush to DB
-  - Read-through: cache sits in front of DB transparently
-- Eviction: LRU (most common), LFU, TTL-based
-- Redis: in-memory, strings/hashes/lists/sorted sets, pub/sub, Lua scripting
-- Cache invalidation strategies: TTL, event-driven, versioning
+### 4.6 CDN and Media Delivery
 
-**Databases**
-
-| Dimension | SQL | NoSQL |
-|---|---|---|
-| Schema | Fixed | Flexible |
-| ACID | Full | Varies (eventual) |
-| Scaling | Vertical + read replicas | Horizontal sharding |
-| Joins | Efficient | Typically avoided |
-| Use when | Relational data, strong consistency | Flexible schema, high write throughput |
-
-- Sharding strategies: range-based, hash-based, directory-based
-- Read replicas for read-heavy workloads
-- DB indexing: B-tree (range queries), Hash (equality), Composite index
-- Connection pooling: PgBouncer for Postgres
-
-**CAP Theorem**
-- Consistency: all nodes see same data at same time
-- Availability: every request gets a response
-- Partition Tolerance: system works despite network partitions
-- **In distributed systems, P is always required**
-  - CP: Zookeeper, HBase (sacrifice availability)
-  - AP: DynamoDB, Cassandra (sacrifice consistency — eventual consistency)
-  - CA: Only possible in single-node systems
-
-**Messaging Queues**
-
-| | Kafka | RabbitMQ | SQS |
-|---|---|---|---|
-| Model | Log-based pub/sub | Message broker | Managed queue |
-| Retention | Configurable (default 7 days) | Until consumed | Up to 14 days |
-| Ordering | Per-partition | Per-queue | FIFO queues |
-| Throughput | Very high | Moderate | High |
-| Replay | Yes (offsets) | No | No |
-| Use for | Event streaming, audit logs | Task queues, RPC | Serverless, AWS native |
-
-**API Design**
-- REST: resource-based, stateless, HTTP verbs
-- Design principles: idempotent PUT/DELETE, proper status codes, versioning (`/v1/`)
-- Pagination: cursor-based > offset-based for large datasets
-- Rate limiting: token bucket, leaky bucket, sliding window counter
-- Authentication: JWT (stateless) vs sessions (stateful), OAuth2, API keys
-
-**Content Delivery Network (CDN)**
-- Edge servers geographically close to users
-- Static assets (images, CSS, JS) → always CDN
-- Cache-control headers determine CDN TTL
-- Push (upload to CDN proactively) vs Pull (CDN fetches on first miss)
-
-**Consistent Hashing**
-- Problem: when adding/removing servers in a hash ring, standard `hash(key) % N` remaps almost all keys
-- Solution: place both servers and keys on a ring (0–2³²); each key maps to the next clockwise server
-- Adding a server: only keys between the new server and its predecessor shift — O(K/N) remapping
-- Virtual nodes: each server gets V positions on the ring (typically 150–200) for more even distribution
-- Used by: DynamoDB, Cassandra, Memcached, CDN edge routing
-
-**Rate Limiting Algorithms**
-
-| Algorithm | How it Works | Pros | Cons |
-|---|---|---|---|
-| Token Bucket | Tokens added at fixed rate; each request consumes one token | Allows bursts up to bucket size | Complex to distribute |
-| Leaky Bucket | Requests enter bucket, processed at fixed rate; overflow dropped | Smooth output rate | Drops bursts even if capacity exists |
-| Fixed Window Counter | Count requests per fixed window (e.g., per minute) | Simple | Boundary spike: 2x rate at window edge |
-| Sliding Window Log | Store timestamps of each request; count within rolling window | Accurate | High memory for high-volume users |
-| Sliding Window Counter | Weighted interpolation of fixed windows | Accurate + memory-efficient | Slightly approximate |
+- CDN cache hierarchy.
+- Signed URLs and private content delivery.
+- Image/video transformations.
+- Adaptive bitrate streaming awareness.
 
 ---
 
-#### Step-by-Step System Design Approach
+## 5. Data and Storage Design
 
-Use this framework in every interview and design session:
+### 5.1 Relational Databases
 
-```
-1. CLARIFY REQUIREMENTS (5 min)
-   - Functional: what does the system do?
-   - Non-functional: scale, latency, availability, durability?
-   - Out of scope: what are we NOT building?
+- Schema design and normalization tradeoffs.
+- Index strategy:
+  - B-tree.
+  - Composite index.
+  - Covering index.
+- Read replicas and failover.
+- Transaction isolation levels.
 
-2. ESTIMATE SCALE (3 min)
-   - DAU, read:write ratio
-   - Storage per day/year
-   - Network bandwidth
-   - QPS (queries per second)
+### 5.2 NoSQL Families
 
-3. HIGH-LEVEL ARCHITECTURE (5 min)
-   - Draw core components: client → LB → app servers → DB
-   - Identify read-heavy vs write-heavy paths
+- Key-value stores.
+- Document stores.
+- Wide-column stores.
+- Graph databases.
+- Time-series databases.
 
-4. DEEP DIVE KEY COMPONENTS (15 min)
-   - Data model (schema, types)
-   - API design (endpoints, payloads)
-   - Critical paths (write flow, read flow)
-   - Bottlenecks and how you'd address them
+### 5.3 Data Lifecycle
 
-5. HANDLE SCALE (5 min)
-   - Caching strategy
-   - DB sharding/replication
-   - Async processing (queues)
-   - CDN for static content
+- Hot/warm/cold storage tiers.
+- Archival and retention policies.
+- Data backfill and reprocessing.
+- GDPR-style deletion workflows.
 
-6. FAILURE MODES (2 min)
-   - Single points of failure
-   - What happens when DB goes down? Cache goes down?
-   - Circuit breakers, retries, idempotency
-```
+### 5.4 Object Storage and Blob Design
 
----
+- Blob metadata model.
+- Multipart upload.
+- Lifecycle rules and retention.
+- Integrity checks and checksums.
 
-#### HLD Case Studies
+### 5.5 Specialized Data Stores
 
----
-
-**URL Shortener (like bit.ly)**
-
-*Requirements:* Shorten long URL, redirect on access, optional expiry, optional analytics.
-*Scale:* 100M URLs total, 10:1 read:write ratio, 10K QPS reads, 1K QPS writes.
-
-**APIs**
-```
-POST /api/v1/shorten
-  Body: { "long_url": "...", "custom_alias": "..." (opt), "expires_at": "..." (opt) }
-  Response: { "short_url": "https://sho.rt/abc123" }
-
-GET /{short_code}
-  Response: 302 redirect to original URL
-
-GET /api/v1/stats/{short_code}
-  Response: { "clicks": 10234, "created_at": "...", "last_accessed": "..." }
-```
-
-**Data Model**
-```sql
-CREATE TABLE urls (
-  id           BIGSERIAL PRIMARY KEY,
-  short_code   VARCHAR(10) UNIQUE NOT NULL,  -- indexed
-  original_url TEXT NOT NULL,
-  user_id      BIGINT REFERENCES users(id),
-  created_at   TIMESTAMPTZ DEFAULT NOW(),
-  expires_at   TIMESTAMPTZ,
-  click_count  BIGINT DEFAULT 0
-);
-```
-
-**Architecture**
-```
-Write: Client → LB → API Server → generate short_code
-                                 → INSERT into PostgreSQL
-                                 → SET in Redis (short_code → url, TTL 24h)
-
-Read:  Client → CDN (301 cached) → LB → API Server
-              → GET from Redis → 302 redirect
-              → on cache miss: GET from DB → SET in Redis → redirect
-              → async: publish click event to Kafka → analytics consumer
-```
-
-**Scaling Strategies**
-- Redis as primary cache — ~99% reads served from cache
-- ID generation: use base62 encoding of Snowflake ID (avoids hash collision, no DB lookup needed)
-- Horizontal scaling of API servers behind load balancer (stateless)
-- DB: single Postgres with read replicas for analytics queries
-- CDN for 301 redirects (browser caches, zero server hits on repeat access)
-
-**Bottlenecks & Tradeoffs**
-- Hash collision: MD5 prefix approach needs collision retry; Snowflake + base62 is collision-free
-- 301 (permanent) = faster, browser caches, no click tracking. 302 (temporary) = trackable, more server hits
-- Analytics counter: increment in Redis + async flush to DB vs direct DB increment (latter creates hot row)
-- Custom aliases: reserve a namespace prefix; store separately or add `is_custom` flag
+- OLTP vs OLAP.
+- Data warehouse and lakehouse awareness.
+- Vector databases for retrieval systems.
+- Feature stores for ML systems.
 
 ---
 
-**Instagram Feed**
+## 6. Messaging, Streaming, and Async Systems
 
-*Requirements:* Upload photos/videos, follow users, view personalized feed (chronological or ranked).
-*Scale:* 500M DAU, 1M media uploads/day, feed reads >> writes (100:1 read:write ratio).
+### 6.1 Queues and Brokers
 
-**APIs**
-```
-POST /api/v1/posts
-  Body: { "media_url": "...", "caption": "...", "location": "..." }
-  Response: { "post_id": "..." }
+- Point-to-point queue patterns.
+- At-most-once, at-least-once, exactly-once semantics.
+- Dead letter queues.
+- Delayed and scheduled messages.
 
-POST /api/v1/follow
-  Body: { "followee_id": "..." }
+### 6.2 Event Streaming
 
-GET /api/v1/feed?cursor=<timestamp>&limit=20
-  Response: { "posts": [...], "next_cursor": "..." }
-```
+- Partitioning and consumer groups.
+- Ordering guarantees per partition.
+- Replay and retention management.
+- Schema evolution for events.
 
-**Data Model**
-```sql
--- Core tables (PostgreSQL for metadata)
-users:   id, username, follower_count, following_count
-posts:   id, user_id, s3_url, caption, created_at
-follows: follower_id, followee_id, created_at
+### 6.3 Stream Processing
 
--- Redis (feed cache)
-feed:{user_id} → Sorted Set: score=unix_timestamp, member=post_id
-                 → Keep top 200 posts per user
-```
+- Stateful vs stateless processing.
+- Windowing concepts.
+- Watermarks and late data awareness.
+- Exactly-once processing tradeoffs.
 
-**Architecture**
-```
-Upload: Client → Upload Service → S3 (raw media)
-                               → CDN origin
-               → Post Service → Postgres (metadata)
-               → Fanout Service ← Kafka (post_created event)
+### 6.4 Workflow Orchestration
 
-Fanout: For each follower → ZADD feed:{follower_id} timestamp post_id
-        (push model for regular users, skip for celebrity followers)
-
-Feed read: Client → Feed Service → Redis ZREVRANGE feed:{user_id}
-                  → Enrich: fetch post details from Post Service
-                  → Merge celebrity posts inline (pull for them only)
-```
-
-**Fan-out Strategy**
-| Approach | Mechanism | Best For |
-|---|---|---|
-| Push (fan-out on write) | Write to all followers on post | Regular users (<10K followers) |
-| Pull (fan-out on read) | Merge followees' posts at read time | Celebrities (>1M followers) |
-| Hybrid | Push for regular, pull for celebrities, merge at read | Production recommendation |
-
-**Scaling Strategies**
-- S3 + CloudFront CDN for all media — never serve media from app server
-- Feed stored as Redis Sorted Set (score=timestamp, member=post_id)
-- Kafka fan-out workers: partitioned by `user_id` for ordering; consumer groups per region
-- Read replicas for Postgres; posts table partitioned by `created_at`
-- Inactive users: skip fan-out; generate feed lazily on first login after 30 days
-
-**Bottlenecks & Tradeoffs**
-- Celebrity fan-out: 10M followers = 10M writes per post → use pull strategy for accounts > 1M followers
-- Feed staleness: push model feeds can be slightly stale (Kafka lag) — acceptable for social feeds
-- Feed storage: 500M users × 200 post_ids × 8 bytes = ~800GB in Redis — use cluster + eviction for inactive users
+- Orchestrator vs choreography.
+- Durable workflow execution.
+- Retry policies and compensation.
 
 ---
 
-**Chat System (like WhatsApp)**
+## 7. Reliability, Resilience, and Operations
 
-*Requirements:* 1:1 messaging, group chat (max 256 members), delivery receipts, online presence, media sharing.
-*Scale:* 50M DAU, 100M messages/day, <500ms message delivery p99.
+### 7.1 Reliability Engineering
 
-**APIs**
-```
-WebSocket: wss://chat.example.com/ws  (persistent connection per user)
-  → Client sends: { "type": "message", "to": user_id, "content": "...", "msg_id": uuid }
-  → Server pushes: { "type": "message", "from": user_id, "content": "...", "timestamp": ... }
+- SLA, SLO, SLI.
+- Error budget policy.
+- Incident severity model.
 
-REST (history + media):
-GET  /api/v1/chats/{chat_id}/messages?before=<msg_id>&limit=50
-POST /api/v1/chats/{chat_id}/media   → returns S3 pre-signed URL
-```
+### 7.2 Observability
 
-**Data Model**
-```sql
--- Cassandra (messages — write-heavy, time-ordered reads)
-CREATE TABLE messages (
-  chat_id    UUID,
-  message_id TIMEUUID,      -- encodes timestamp
-  sender_id  UUID,
-  content    TEXT,
-  media_url  TEXT,
-  status     TEXT,          -- sent/delivered/read
-  PRIMARY KEY (chat_id, message_id)
-) WITH CLUSTERING ORDER BY (message_id DESC);
+- Metrics, logs, traces.
+- Distributed tracing.
+- High-cardinality metric caution.
+- Alert design and noise reduction.
 
--- PostgreSQL (chats, memberships, users)
-chats:       id, type (1:1 | group), name, created_at
-memberships: chat_id, user_id, joined_at, last_read_msg_id
-users:       id, username, phone_hash, public_key
-```
+### 7.3 Failure Handling
 
-**Architecture**
-```
-Client A → WebSocket Server 1
-                │
-                ├→ Message Service → Kafka (msg.created)
-                │                  → Message Consumer → Cassandra
-                │
-                └→ lookup: WHERE is User B?
-                   Redis: user:{B}:ws_server = server2
-                   → push to WebSocket Server 2 → Client B
-                   → if B offline: push to Notification Service → FCM/APNs
+- Graceful degradation.
+- Retries with jitter.
+- Idempotency enforcement.
+- Thundering herd prevention.
+- Fallback and queue buffering.
 
-Presence:
-  connect  → SET user:{id}:server = ws1 EX 60  (Redis)
-  heartbeat every 30s → EXPIRE refresh
-  disconnect → DEL key → status = offline
-```
+### 7.4 Deployment and Release
 
-**Scaling Strategies**
-- WebSocket servers are stateless w.r.t. messages; state is only which server a user is on (stored in Redis)
-- Kafka fan-out for group messages: one produce, N consumers (one per group member)
-- Cassandra: partition by `chat_id` gives even distribution; TIMEUUID for message ordering
-- Horizontal scale WS servers behind a TCP load balancer (not HTTP — needs persistent connections)
-- End-to-end encryption: store only ciphertext in Cassandra; keys exchanged via Signal Protocol
+- Blue-green deployment.
+- Canary rollout.
+- Feature flags and kill switch.
+- Schema migration safety patterns.
 
-**Bottlenecks & Tradeoffs**
-- Group chat fan-out for large groups (256 members): 1 message = 256 Kafka pushes → cap group size or use server-side fan-out with member list
-- Connection state: if WS server crashes, clients reconnect and receive missed messages via message history API
-- Message ordering: TIMEUUID is mostly ordered but clock skew can cause issues → use sequence numbers per chat for strict ordering
+### 7.5 Disaster Recovery
+
+- Backup strategy.
+- Restore testing.
+- RPO and RTO definitions.
+- Multi-region active-active and active-passive.
+
+### 7.6 Cost and Capacity Engineering
+
+- Capacity planning and autoscaling.
+- Right-sizing and reserved capacity.
+- Storage and egress cost controls.
 
 ---
 
-**Notification System**
+## 8. Security and Compliance
 
-*Requirements:* Send push/email/SMS notifications reliably, respect user preferences, support priority tiers, retry on failure.
-*Scale:* 10M notifications/day (transactional + marketing), <1s delivery for push, <5s for email.
+### 8.1 Identity and Access
 
-**APIs**
-```
-POST /api/v1/notifications/send
-  Body: {
-    "user_ids": [...],
-    "type": "order_confirmed | marketing | alert",
-    "template_id": "...",
-    "data": { "order_id": "..." },
-    "priority": "high | low"
-  }
+- Authentication and authorization.
+- OAuth2/OIDC awareness.
+- RBAC and ABAC models.
+- Service-to-service auth (mTLS/JWT awareness).
 
-GET /api/v1/notifications/history?user_id=&limit=20
-PATCH /api/v1/users/{id}/preferences  → opt-out per channel
-```
+### 8.2 Data Security
 
-**Data Model**
-```sql
-notifications:
-  id, user_id, type, channel (push|email|sms),
-  template_id, payload_json, status (pending|sent|failed|skipped),
-  created_at, sent_at, retry_count
+- Encryption in transit and at rest.
+- Key management and rotation.
+- Secrets management.
+- Tokenization and data masking.
 
-user_preferences:
-  user_id, channel, enabled (bool),
-  quiet_hours_start, quiet_hours_end, timezone
+### 8.3 Application Security
 
-templates:
-  id, channel, subject_template, body_template  -- Jinja2 style
+- Input validation and output encoding.
+- Injection and SSRF awareness.
+- Rate limiting against abuse.
+- Audit trails and tamper-evident logs.
 
-device_tokens:
-  user_id, platform (ios|android|web), token, updated_at
-```
+### 8.4 Compliance Topics
 
-**Architecture**
-```
-Trigger Sources (Order Service, Auth Service, CRM)
-    │
-    └→ Notification API → validate + enrich
-                        → check user preferences (Redis cache)
-                        → filter opted-out users
-                        → publish to Kafka:
-                            topic: notifications.push.high
-                            topic: notifications.push.low
-                            topic: notifications.email
-                            topic: notifications.sms
-
-Consumers (per topic, per channel):
-  push-consumer  → FCM (Android) / APNs (iOS) / Web Push
-  email-consumer → SendGrid / AWS SES
-  sms-consumer   → Twilio / AWS SNS
-
-Each consumer:
-  1. Deduplicate: Redis SETNX notification:{id}:sent EX 86400
-  2. Send via provider SDK
-  3. On success: UPDATE status=sent
-  4. On failure: retry with exponential backoff (attempt 1: 1s, 2: 4s, 3: 16s)
-  5. After 3 failures: publish to DLQ (dead letter queue)
-```
-
-**Scaling Strategies**
-- Separate Kafka topics by priority → high priority consumer group processes first
-- User preferences cached in Redis; invalidate on update (cache-aside, TTL 10 min)
-- Batch email sending: group by template, render in batches of 1000 for SendGrid batch API
-- Rate limiting per user: Redis counter `notif:{user_id}:{date}` — max 10 marketing/day
-- Device token refresh: always update token on app open; remove stale tokens on FCM `InvalidRegistration` error
-
-**Bottlenecks & Tradeoffs**
-- Fanout to 10M users for a marketing blast: use Kafka consumer group + worker pool, expect 10–30 min for full delivery
-- DLQ monitoring: set up alerting when DLQ message count exceeds threshold
-- Cold path reliability: email delivery is eventually consistent (SendGrid may take minutes) — set user expectation
+- Data residency.
+- PII handling.
+- SOC2/ISO awareness.
+- Retention and deletion policies.
 
 ---
 
+## 9. Architecture Patterns
+
+- Monolith and modular monolith.
+- Microservices and service boundaries.
+- Event-driven architecture.
+- CQRS and event sourcing awareness.
+- Strangler pattern for migration.
+- Backend-for-frontend pattern.
+- Sidecar and service mesh awareness.
+- Hexagonal/clean architecture for maintainability.
 
 ---
 
-## 2. SD-Only 12-Week Plan
-### Option B: System Design-Only Plan (12 Weeks)
+## 10. Domain-Wise System Design Topics
 
-| Week | Focus | Outcome |
-|---|---|---|
-| 1 | LLD foundations: OOP + SOLID | Explain each SOLID principle with violation/fix |
-| 2 | LLD patterns: Strategy/Observer/Factory/State | Apply patterns in mini design exercises |
-| 3 | LLD case study: Parking Lot | End-to-end class design + tradeoffs |
-| 4 | LLD case study: Elevator + Library | State machine + domain modeling clarity |
-| 5 | HLD fundamentals: scaling, latency, availability | Confident NFR-driven architecture choices |
-| 6 | Caching + CDN + rate limiting | Pick correct cache and limiter strategies |
-| 7 | SQL/NoSQL + indexing + sharding + CAP | Correct data-store decisions under constraints |
-| 8 | Messaging + async processing + idempotency | Reliable event-driven design reasoning |
-| 9 | Case study: URL Shortener | API + schema + scale + bottlenecks |
-| 10 | Case study: Instagram Feed | Fan-out push/pull/hybrid tradeoffs |
-| 11 | Case study: Chat System | WebSocket + presence + message storage |
-| 12 | Case study: Notification System + mocks | Full 40-min design rounds |
-
-**SD-Only Daily Split (2–4 hrs/day)**
-- 45–60 min: concept deep dive (one building block)
-- 60–90 min: one case-study drill (whiteboard/writeup)
-- 30–45 min: API + data model writing practice
-- 15–30 min: tradeoff recap (what to choose, when, why)
+- URL shortener.
+- Social feed and timeline.
+- Chat and real-time messaging.
+- Notification platform (push/email/SMS).
+- Video streaming platform.
+- Ride-hailing or delivery dispatch.
+- Search autocomplete and ranking.
+- E-commerce checkout and inventory.
+- Payment system and ledger basics.
+- Ad-serving and bidding awareness.
+- Distributed file storage.
+- Metrics and log ingestion platform.
+- Rate limiter service.
+- API gateway and auth gateway.
+- Feature flag platform.
+- Recommender system serving.
+- Calendar/scheduling system.
+- Collaborative editor awareness (CRDT/OT awareness).
 
 ---
 
+## 11. Low-Level Design (LLD) and Design Patterns
+
+### 11.1 Core LLD Principles
+
+- SOLID principles.
+- Separation of concerns.
+- Composition over inheritance.
+- Interface-first design.
+
+### 11.2 Common Design Patterns
+
+- Creational: Factory, Builder, Singleton.
+- Structural: Adapter, Decorator, Facade.
+- Behavioral: Strategy, Observer, State, Command.
+
+### 11.3 LLD Case Study Set
+
+- Parking lot.
+- Elevator controller.
+- Library management.
+- Food delivery order lifecycle.
+- Meeting scheduler.
+- Cache system with eviction policies.
+- Rate limiter internals.
+
+### 11.4 LLD to HLD Bridge
+
+- Convert class boundaries into service boundaries.
+- Convert in-memory state into persistent state model.
+- Convert synchronous method calls into async workflows.
 
 ---
 
-## 3. Hands-on System Projects
-## 5. Hands-on Projects
+## 12. System Design Case Study Set
 
-### Project 1: Scalable REST API Service
+For each design, practice this checklist:
 
-**What to build:** URL shortener with analytics
+- Clarify requirements and constraints.
+- Estimate traffic and storage.
+- Draw API and data model.
+- Design read path and write path.
+- Add caching and async pipelines.
+- Add reliability and security controls.
+- Discuss bottlenecks and tradeoffs.
 
-**Tech stack:** Python, FastAPI, PostgreSQL, Redis, Docker, Nginx
+Suggested full-design practice set:
 
-**Features to implement:**
-- Shorten URL (POST /shorten)
-- Redirect (GET /{short_code})
-- Analytics: click count, last accessed (GET /stats/{code})
-- Rate limiting on shortener endpoint
-- JWT auth for authenticated users (custom domain aliases)
-
-**Architecture to implement:**
-```
-Nginx (rate limit) → FastAPI → Redis (cache) → PostgreSQL
-                            ↘ Background task → analytics update
-```
-
-**What you'll learn:**
-- Connection pooling (asyncpg + SQLAlchemy 2.0)
-- Redis caching with TTL
-- Background tasks (FastAPI BackgroundTasks or Celery)
-- Docker Compose for local dev
-- Nginx as reverse proxy + rate limiter
-
-**Scaling Considerations:**
-- Cache hit rate target: >95% for redirects; add Redis Cluster when memory exceeds 75%
-- Read replicas: add one Postgres read replica once write QPS > 500
-- Analytics: move to async Kafka pipeline once click tracking becomes a bottleneck
-- ID generation: move from DB auto-increment to Snowflake ID service if multi-region needed
-
-**Repo structure:**
-```
-url-shortener/
-├── app/
-│   ├── api/          # FastAPI routes
-│   ├── core/         # Config, security
-│   ├── db/           # SQLAlchemy models, migrations (Alembic)
-│   ├── cache/        # Redis client
-│   └── services/     # Business logic
-├── tests/
-├── docker-compose.yml
-├── nginx.conf
-└── Dockerfile
-```
+- URL shortener.
+- Pastebin/document store.
+- Tiny social feed.
+- Real-time chat app.
+- Notification service.
+- File upload and media processing pipeline.
+- Search service.
+- Payment and ledger service.
+- Ticket booking with high contention.
+- Metrics ingestion and dashboard backend.
 
 ---
 
-### Project 2: Event-Driven Notification System
+## 13. 16-Week System Design Plan
 
-**What to build:** Multi-channel notification service (email + push)
+### Weeks 1-2
 
-**Tech stack:** Python, FastAPI, Kafka (via Docker), Celery, Redis, PostgreSQL, SendGrid
+- Interview framework, estimations, networking basics.
+- 4 mini design drills.
 
-**Features to implement:**
-- REST API to trigger notifications
-- Kafka producer to publish events
-- Kafka consumers per channel (email, SMS stub)
-- Retry with exponential backoff
-- Dead letter queue for failed notifications
-- User preferences (opt-out per channel)
-- Notification history + status tracking
+### Weeks 3-4
 
-**Architecture:**
-```
-API → Kafka (notification events)
-    → email-consumer → SendGrid
-    → push-consumer → FCM (stubbed)
-    → Both persist status to PostgreSQL
-```
+- Load balancing, caching, API design, gateways.
+- 4 medium design drills.
 
-**What you'll learn:**
-- Kafka setup and consumer groups
-- Idempotent processing with Redis SET NX
-- Celery beat for scheduled notifications
-- Circuit breaker pattern (using `tenacity` or `pybreaker`)
+### Weeks 5-6
 
-**Scaling Considerations:**
-- Separate Kafka topics by priority (high/low) to ensure transactional notifications aren't delayed by marketing blasts
-- Add DLQ consumer with alerting (Slack webhook or PagerDuty) for failed notification monitoring
-- User preference cache: Redis hash per user, invalidated on update (cache-aside pattern)
-- For 1M+ recipients: pre-generate personalized payloads in batches, publish in segments
+- SQL/NoSQL, indexing, sharding, replication.
+- 4 data-model-heavy designs.
 
----
+### Weeks 7-8
 
-### Project 3: Real-time Chat Backend
+- Queues, streaming, async workflows, idempotency.
+- 4 event-driven designs.
 
-**What to build:** WebSocket-based 1:1 + group chat
+### Weeks 9-10
 
-**Tech stack:** Python, FastAPI + WebSockets, Redis Pub/Sub, PostgreSQL, Docker
+- Reliability, observability, SLOs, incident readiness.
+- 4 resilience-focused redesign exercises.
 
-**Features to implement:**
-- WebSocket connection per user
-- 1:1 messaging
-- Group chat rooms
-- Message persistence
-- Online presence (Redis TTL + heartbeat)
-- Message history (REST endpoint)
-- Read receipts
+### Weeks 11-12
 
-**Architecture:**
-```
-Client → WebSocket Server (FastAPI)
-       ↔ Redis Pub/Sub (fan-out to other servers)
-       → PostgreSQL (message persistence)
-       → Redis (presence, session)
-```
+- Security, compliance, privacy, multi-region DR.
+- 4 security/dependency-heavy designs.
 
-**What you'll learn:**
-- WebSocket lifecycle management
-- Redis Pub/Sub for horizontal scaling
-- Handling reconnections and message replay
-- Multi-server coordination without sticky sessions
+### Weeks 13-14
 
-**Scaling Considerations:**
-- Multiple WS server instances: Redis Pub/Sub as message bus between servers
-- Message replay on reconnect: client sends last known message_id, server streams missed messages
-- Postgres → Cassandra migration path when message volume exceeds millions/day
-- Presence service can be extracted to a separate microservice with its own Redis cluster
+- Domain deep dives: feed, chat, payments, search.
+- 6 full mock designs.
+
+### Weeks 15-16
+
+- Timed interview mocks and weak-area reinforcement.
+- 8 to 10 full interview simulations.
 
 ---
 
-### Common Infrastructure for All Projects
+## 14. Revision Checklist
 
-```yaml
-# docker-compose.yml template
-services:
-  postgres:
-    image: postgres:15
-    environment:
-      POSTGRES_DB: appdb
-      POSTGRES_USER: app
-      POSTGRES_PASSWORD: secret
-
-  redis:
-    image: redis:7-alpine
-
-  kafka:
-    image: confluentinc/cp-kafka:7.5.0
-    environment:
-      KAFKA_BROKER_ID: 1
-      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
-
-  zookeeper:
-    image: confluentinc/cp-zookeeper:7.5.0
-```
+- Can you explain CAP and PACELC with an example?
+- Can you choose a data store and justify it with access pattern?
+- Can you design for retries without double processing?
+- Can you list 3 likely failure modes for your design?
+- Can you define SLO and propose 3 actionable SLIs?
+- Can you secure APIs with authn/authz and rate limiting?
+- Can you discuss rollout and rollback plans safely?
+- Can you explain tradeoffs clearly instead of only naming tools?
 
 ---
 
-
----
-
-## 4. System Design Resources
-### Books
-
-| Book | What You'll Learn |
-|---|---|
-| *Cracking the Coding Interview* — Gayle McDowell | DSA interview patterns, behavioral prep |
-| *Designing Data-Intensive Applications* — Martin Kleppmann | The best HLD reference, period. Read this. |
-| *Clean Code* — Robert Martin | Code quality, naming, refactoring |
-| *System Design Interview* Vol 1 & 2 — Alex Xu | Structured HLD case studies |
-| *Introduction to Algorithms* (CLRS) | Deep algorithmic theory (optional, reference only) |
-
----
-
-### YouTube / Video Resources
-
-| Channel | What to Watch |
-|---|---|
-| NeetCode | Problem explanations (use alongside LeetCode) |
-| ByteByteGo | System design shorts and case studies |
-| Tech Dummies Narendra L | Detailed HLD walkthroughs |
-| Gaurav Sen | System design (DB internals, Kafka, etc.) |
-| Abdul Bari | Algorithm theory and visualizations |
-| Hussein Nasser | Networking + backend systems (Postgres, Kafka) |
-
----
-
-### Courses
-
-| Course | Platform | What It Covers |
-|---|---|---|
-| Grokking the Coding Interview | DesignGurus.io | Pattern-based DSA grouping |
-| Grokking System Design | DesignGurus.io | Structured HLD case studies |
-| System Design (Exponent) | Exponent.com | Mock interviews + content |
-| FastAPI + Python backend | Udemy | Practical backend development |
-
----
-
-
----
-
-## 5. System Design Revision Checklist
-### System Design Checklist
-
-**LLD**
-- [ ] Can explain all 5 SOLID principles with a violation + fix example
-- [ ] Know when to use: Strategy, Observer, Factory, Singleton, Decorator, State
-- [ ] Can design Parking Lot, Elevator, Library, Food Delivery from scratch in 30 min
-
-**HLD**
-- [ ] Know load balancing strategies and when to use each
-- [ ] Know all 4 caching patterns (cache-aside, write-through, write-behind, read-through)
-- [ ] Can explain CAP theorem with real database examples
-- [ ] Know Kafka vs RabbitMQ vs SQS tradeoffs
-- [ ] Know consistent hashing and why it matters for distributed systems
-- [ ] Know all 5 rate limiting algorithms
-- [ ] Can walk through 6-step HLD framework in < 40 min for any case study
-- [ ] URL Shortener: write flow, read flow, ID generation, analytics, scaling
-- [ ] Instagram Feed: hybrid fan-out, Redis sorted set, media serving
-- [ ] Chat System: WebSocket, presence, message storage (Cassandra), delivery receipts
-- [ ] Notification System: multi-channel, idempotency, rate limiting, retry/DLQ
-
+This roadmap is designed to cover the full modern system design topic surface expected in interview and production discussions.
